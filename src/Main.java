@@ -1,6 +1,6 @@
 import java.net.URL;
 import java.util.Scanner;
-import javax.swing.*;         
+import javax.swing.*;
 
 public class Main {
     public static void main(String[] args) {
@@ -37,35 +37,71 @@ public class Main {
     }
 
     static String getWeather(int start, int end) throws Exception {
-    String link = "https://api.open-meteo.com/v1/forecast?latitude=40.42&longitude=-86.91"
-            + "&hourly=temperature_2m,precipitation_probability"
-            + "&temperature_unit=fahrenheit&forecast_days=1&timezone=auto";
+        String link = "https://api.open-meteo.com/v1/forecast?latitude=40.42&longitude=-86.91"
+                + "&hourly=temperature_2m,precipitation_probability"
+                + "&temperature_unit=fahrenheit&forecast_days=1&timezone=auto";
 
+        URL url = new URL(link);
+        Scanner scan = new Scanner(url.openStream());
+        String json = "";
+        while (scan.hasNextLine()) {
+            json += scan.nextLine();
+        }
+        scan.close();
 
-    URL url = new URL(link);
-    Scanner scan = new Scanner(url.openStream());
-    String json = "";
-    while (scan.hasNextLine()) {
-        json += scan.nextLine();
+        String[] temps = getTemps(json);
+        String[] rain = getRain(json);
+
+        double lowTemp = Integer.MAX_VALUE;
+        int maxRain = Integer.MIN_VALUE;
+
+        for (int i = start; i <= end; i++) {
+            double temp = Double.parseDouble(temps[i]);
+            int chance = Integer.parseInt(rain[i]);
+            if (temp < lowTemp) {
+                lowTemp = temp;
+            }
+            if (chance > maxRain) {
+                maxRain = chance;
+            }
+        }
+
+        String alert = "";
+        if (maxRain >= 50) {
+            alert = "ALERT: Rain likely (" + maxRain + "%)\n";
+        } else {
+            alert = "No rain expected\n";
+        }
+
+        String outfit = "";
+        if (lowTemp < 50) {
+            outfit = "Wear a jacket";
+        } else if (lowTemp <= 70) {
+            outfit = "Wear a hoodie";
+        } else {
+            outfit = "Wear a T-shirt and shorts";
+        }
+
+        if (maxRain >= 50) {
+            outfit += " and bring an umbrella";
+        }
+
+        return alert + outfit + " (low of " + lowTemp + "°F)";
     }
-    scan.close();
 
-
-    String[] temps = getArray(json, "temperature_2m");
-    String[] rain = getArray(json, "precipitation_probability");
-
-    String result = "";
-    for (int h = start; h <= end; h++) {
-        result += h + ":00  " + temps[h] + "°F, " + rain[h] + "% rain\n";
-    }
-    return result;
-}
-
-    static String[] getArray(String json, String name) {
-        String key = "\"" + name + "\":[";
-        int from = json.indexOf(key) + key.length();
-        int to = json.indexOf("]", from);
-        String list = json.substring(from, to);
+    static String[] getTemps(String json) {
+        String key = "\"temperature_2m\":[";
+        int listStart = json.indexOf(key) + key.length();
+        int listEnd = json.indexOf("]", listStart);
+        String list = json.substring(listStart, listEnd);
         return list.split(",");
     }
+
+    static String[] getRain(String json) {
+        String key = "\"precipitation_probability\":[";
+        int listStart = json.indexOf(key) + key.length();
+        int listEnd = json.indexOf("]", listStart);
+        String list = json.substring(listStart, listEnd);
+        return list.split(",");
+    }    
 }
