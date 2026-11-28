@@ -4,6 +4,7 @@ import javax.swing.*;
 
 public class Main {
     public static void main(String[] args) {
+        // use a window with text fields and button so user can just type in their timings and submit 
         JFrame frame = new JFrame("Outfit Advisor");
         JPanel panel = new JPanel();
 
@@ -19,6 +20,8 @@ public class Main {
         panel.add(endField);
         panel.add(submit);
 
+        //runs when the submit button is clicked to get weather info for the day frmo open meteo
+        //Try catch is used because it could fail sometimes and we don't want a crash
         submit.addActionListener(e -> {
             int start = Integer.parseInt(startField.getText());
             int end = Integer.parseInt(endField.getText());
@@ -35,12 +38,12 @@ public class Main {
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         frame.setVisible(true);
     }
-
+    
+    // Gets weather info based on user input (Currently hardcoded for West Lafayette)
     static String getWeather(int start, int end) throws Exception {
-        String link = "https://api.open-meteo.com/v1/forecast?latitude=40.42&longitude=-86.91"
-                + "&hourly=temperature_2m,precipitation_probability"
-                + "&temperature_unit=fahrenheit&forecast_days=1&timezone=auto";
-
+        String link = "https://api.open-meteo.com/v1/forecast?latitude=40.42&longitude=-86.91&hourly=temperature_2m,precipitation_probability&temperature_unit=fahrenheit&forecast_days=1&timezone=auto";
+        
+        //Goes to api link and pulls JSON using a scanner so we don't need an external library
         URL url = new URL(link);
         Scanner scan = new Scanner(url.openStream());
         String json = "";
@@ -49,12 +52,16 @@ public class Main {
         }
         scan.close();
 
+        //We get two arrays, one with temp and one with precipitation prob. for whole day
+        // each array has 24 values so temps[9] would be 9am
         String[] temps = getTemps(json);
         String[] rain = getRain(json);
 
+        // start lowTemp at max and maxRain at min so the first hour will replace them 
         double lowTemp = Integer.MAX_VALUE;
         int maxRain = Integer.MIN_VALUE;
 
+        // // Use the coldest temp so the outfit is warm enough for the whole time, and the highest rain chance so one rainy hour is enough for an alert
         for (int i = start; i <= end; i++) {
             double temp = Double.parseDouble(temps[i]);
             int chance = Integer.parseInt(rain[i]);
@@ -66,6 +73,7 @@ public class Main {
             }
         }
 
+        //currently 50% is threshold for rain being likely; can be changed in future
         String alert = "";
         if (maxRain >= 50) {
             alert = "ALERT: Rain likely (" + maxRain + "%)\n";
@@ -73,6 +81,8 @@ public class Main {
             alert = "No rain expected\n";
         }
 
+        // based on lowest temp of the user-selected band, so the user isn't cold even at the coldest hour
+        // 50 and 70 are arbitrary personally chosen cutoffs; also can be changed easily in future
         String outfit = "";
         if (lowTemp < 50) {
             outfit = "Wear a jacket";
@@ -86,9 +96,12 @@ public class Main {
             outfit += " and bring an umbrella";
         }
 
+        // Return final string since dialog box will only show one message
         return alert + outfit + " (low of " + lowTemp + "°F)";
     }
 
+    // Parses open meteo's JSON to get array of temperature so we can ignore all other info in JSON
+    // The [ at the end of the key makes sure we get the hourly list and not the units section (same for prec. prob. as well)
     static String[] getTemps(String json) {
         String key = "\"temperature_2m\":[";
         int listStart = json.indexOf(key) + key.length();
@@ -96,7 +109,7 @@ public class Main {
         String list = json.substring(listStart, listEnd);
         return list.split(",");
     }
-
+    // Parses open meteo's JSON to get array of precipitation probability so we can ignore all other info in JSON
     static String[] getRain(String json) {
         String key = "\"precipitation_probability\":[";
         int listStart = json.indexOf(key) + key.length();
