@@ -1,3 +1,30 @@
-public st {
-    
+import javax.swing.*;
+
+public class Main {
+    public static void main(String[] args) {
+        JFrame frame = new JFrame("Outfit Advisor");
+        JPanel panel = new JPanel();
+
+        JLabel startLabel = new JLabel("Start hour (0-23):");
+        JTextField startField = new JTextField(5);
+        JLabel endLabel = new JLabel("End hour (0-23):");
+        JTextField endField = new JTextField(5);
+        JButton submit = new JButton("Submit");
+
+        panel.add(startLabel);
+        panel.add(startField);
+        panel.add(endLabel);
+        panel.add(endField);
+        panel.add(submit);
+
+        submit.addActionListener(e -> {
+            int start = Integer.parseInt(startField.getText());
+            int end = Integer.parseInt(endField.getText());
+        });
+
+        frame.add(panel);
+        frame.setSize(300, 150);
+        frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        frame.setVisible(true);
+    }
 }
