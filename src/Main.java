@@ -21,11 +21,28 @@ public class Main {
         panel.add(submit);
 
         //runs when the submit button is clicked to get weather info for the day frmo open meteo
-        //Try catch is used because it could fail sometimes and we don't want a crash
         submit.addActionListener(e -> {
-            int start = Integer.parseInt(startField.getText());
-            int end = Integer.parseInt(endField.getText());
+            int start;
+            int end;
+            try {
+                start = Integer.parseInt(startField.getText().trim());
+                end = Integer.parseInt(endField.getText().trim());
+            } catch (NumberFormatException ex) {
+                JOptionPane.showMessageDialog(frame, "Please enter whole numbers for both hours.");
+                return;
+            }
 
+            if (start < 0 || start > 23 || end < 0 || end > 23) {
+                JOptionPane.showMessageDialog(frame, "Hours must be between 0 and 23.");
+                return;
+            }
+
+            if (start > end) {
+                JOptionPane.showMessageDialog(frame, "Start hour must be before end hour.");
+                return;
+            }
+
+            // try catch is used because the API call could fail (no wifi) and we don't want a crash
             try {
                 JOptionPane.showMessageDialog(frame, getWeather(start, end));
             } catch (Exception ex) {
@@ -61,7 +78,7 @@ public class Main {
         double lowTemp = Integer.MAX_VALUE;
         int maxRain = Integer.MIN_VALUE;
 
-        // // Use the coldest temp so the outfit is warm enough for the whole time, and the highest rain chance so one rainy hour is enough for an alert
+        //Use the coldest temp so the outfit is warm enough for the whole time, and the highest rain chance so one rainy hour is enough for an alert
         for (int i = start; i <= end; i++) {
             double temp = Double.parseDouble(temps[i]);
             int chance = Integer.parseInt(rain[i]);
@@ -100,8 +117,8 @@ public class Main {
         return alert + outfit + " (low of " + lowTemp + "°F)";
     }
 
-    // Parses open meteo's JSON to get array of temperature so we can ignore all other info in JSON
-    // The [ at the end of the key makes sure we get the hourly list and not the units section (same for prec. prob. as well)
+    // parses open meteo's JSON to get array of temperature so we can ignore all other info in JSON
+    // The '[' at the end of the key makes sure we get the hourly list and not the units section (same for prec. prob. as well)
     static String[] getTemps(String json) {
         String key = "\"temperature_2m\":[";
         int listStart = json.indexOf(key) + key.length();
@@ -109,7 +126,7 @@ public class Main {
         String list = json.substring(listStart, listEnd);
         return list.split(",");
     }
-    // Parses open meteo's JSON to get array of precipitation probability so we can ignore all other info in JSON
+    // same as getTemps but for precipitation prob.
     static String[] getRain(String json) {
         String key = "\"precipitation_probability\":[";
         int listStart = json.indexOf(key) + key.length();
