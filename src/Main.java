@@ -76,6 +76,7 @@ public class Main {
 
         // start lowTemp at max and maxRain at min so the first hour will replace them 
         double lowTemp = Integer.MAX_VALUE;
+        double highTemp = Integer.MIN_VALUE;
         int maxRain = Integer.MIN_VALUE;
 
         //Use the coldest temp so the outfit is warm enough for the whole time, and the highest rain chance so one rainy hour is enough for an alert
@@ -85,6 +86,9 @@ public class Main {
             if (temp < lowTemp) {
                 lowTemp = temp;
             }
+            if (temp > highTemp) {
+                highTemp = temp;
+            }
             if (chance > maxRain) {
                 maxRain = chance;
             }
@@ -93,9 +97,14 @@ public class Main {
         //currently 50% is threshold for rain being likely; can be changed in future
         String alert = "";
         if (maxRain >= 50) {
-            alert = "ALERT: Rain likely (" + maxRain + "%)\n";
+            alert = "ALERT: Precipitation likely (" + maxRain + "%)\n";
         } else {
-            alert = "No rain expected\n";
+            alert = "No precipitation expected\n";
+        }
+
+        // big gap between the coldest and hottest hour means one outfit won't fit the whole time so we tell them to bring a layer, I put 15 as my cutoff
+        if (highTemp - lowTemp >= 15) {
+            alert += "ALERT: Big temperature swing (" + lowTemp + "°F to " + highTemp + "°F), bring an extra layer\n";
         }
 
         // based on lowest temp of the user-selected band, so the user isn't cold even at the coldest hour
