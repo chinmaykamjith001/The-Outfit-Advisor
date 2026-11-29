@@ -50,6 +50,27 @@ public class Main {
                 return;
             }
 
+            double latitude;
+            double longitude;
+
+            // same try catch idea as the hours so bad text gives a message instead of crashing
+            try {
+                latitude = Double.parseDouble(latField.getText().trim());
+                longitude = Double.parseDouble(lonField.getText().trim());
+            } catch (NumberFormatException ex) {
+                JOptionPane.showMessageDialog(frame, "Please enter numbers for latitude and longitude.");
+                return;
+            }
+
+            // earth only has latitudes from -90 to 90 and longitudes from -180 to 180, anything else would give the API a place that doesn't exist
+            if (Double.isNaN(latitude) || latitude < -90 || latitude > 90) {
+                JOptionPane.showMessageDialog(frame, "Latitude must be between -90 and 90.");
+                return;
+            }
+            if (Double.isNaN(longitude) || longitude < -180 || longitude > 180) {
+                JOptionPane.showMessageDialog(frame, "Longitude must be between -180 and 180.");
+                return;
+}
             // try catch is used because the API call could fail (no wifi) and we don't want a crash
             try {
                 JOptionPane.showMessageDialog(frame, getWeather(start, end));
