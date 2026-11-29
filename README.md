@@ -98,8 +98,8 @@ Temperatures are "feels-like" values, which account for wind and humidity. The l
 
 ## Demo
 
-
+https://www.youtube.com/watch?v=30CoUJajtMQ
 
 ## Notes
-- One commit on the `feels-like-temperature` branch has a message that doesn't match its contents (a README-style message is on the `Main.java` commit). The code and README content in the repo are correct. I accidentally switched order of commits between Main.java and README.
+- One commit on the `feels-like-temp` branch has a message that doesn't match its contents (a README-style message is on the `Main.java` commit). The code and README content in the repo are correct. The commit message for the README change was accidentally put on the Main.java commit.
 - One push was made from my other GitHub account (`ckamjith-afk`) because I forgot to switch my git credentials on a new laptop before committing. All the work in this repo is mine.
