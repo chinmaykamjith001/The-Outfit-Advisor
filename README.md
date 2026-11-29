@@ -1,9 +1,15 @@
 # Weather Outfit Advisor
+A tool that makes sure you're dressed for the weather during the hours you'll be outdoors.
 
 > **Grading note:** the MVP version of this project is tagged `mvp` (use that tag to see the code as it was when the MVP was done).
 
-## Project Goal
+## The problem (AKA the project goal)
 I often forget to check the weather before picking clothes, and sometimes it rains later in the day. This program takes the times I'll be outside and today's weather, alerts me if bad weather hits during that window, and recommends an outfit (e.g. "Wear a jacket today" or "T-shirt and shorts").
+
+## How It Works
+The user types a start hour and an end hour (and optionally a latitude and longitude). The app checks that the input is valid, requests that day's hourly forecast from the Open-Meteo API, and looks only at the hours the user will be outside. It finds the lowest and highest feels-like temperature and the highest chance of rain in that window, then shows alerts (likely precipitation, big temperature swing) and an outfit based on the coldest hour (with umbrella if high chance of precipitation).
+
+![System diagram](docs/flowchart_v2.png)
 
 ## MVP Scope
 - User enters the start and end time they'll be outdoors
@@ -37,12 +43,34 @@ java -cp src Main
 
 4. When the window opens, type a start hour and an end hour (0-23) for when you'll be outside. Then, if your location is outside of West Lafayette (which are the prefilled lat and lon values), enter your coordinates in the latitude (-90 to 90) and longitude (-180 to 180), then click Submit.
 
-**Example:** entering 15 for start hour and end hour and default values for coordinates shows a popup like this (your numbers will depend on the day's forecast):
+### Examples
+
+> Note: The outputs vary depending on location and weather conditions on that specific day.
+
+**1. Default location, a single hour.** Start hour `15`, end hour `15`, default coordinates:
 
 ```
-ALERT: Precipitation likely (98%)
-Wear a jacket and bring an umbrella (Feels-Like low of 44.5°F)
+ALERT: Precipitation likely (99%)
+Wear a jacket and bring an umbrella (Feels-Like low of 42.3°F)
 ```
+![Default location example](docs/WL.png)
+
+**2. Another location.** Start hour `9`, end hour `9`, latitude `35.68`, longitude `139.69` (Tokyo, hours in Tokyo time):
+
+```
+No precipitation expected
+Wear a jacket (Feels-Like low of 38.6°F)
+```
+![Tokyo example](docs/Tokyo.png)
+
+**3. A long window with a big temperature swing.** Start hour `0`, end hour `23`, default coordinates. On days when the feels-like temperature changes by 15°F or more, you also get a swing alert:
+
+```
+ALERT: Precipitation likely (60%)
+ALERT: Big Feels-Like temperature swing (36.2°F to 62.3°F), bring an extra layer
+Wear a jacket and bring an umbrella (Feels-Like low of 36.2°F)
+```
+![Swing example](docs/SWING.png)
 
 Temperatures are "feels-like" values, which account for wind and humidity. The latitude and longitude fields default to West Lafayette, IN (lat 40.42, lon -86.91), so you can leave them as they are. To check another place, type its coordinates (for example Tokyo is 35.68 and 139.69), and the hours are read in that location's local time. 
 
@@ -63,6 +91,15 @@ Temperatures are "feels-like" values, which account for wind and humidity. The l
 - [ ] Send a morning notification instead of having to run the program
 
 ## Tech Stack
-- Java (Swing for the GUI)
-- Open-Meteo weather API (no API key needed)
-- No external libraries and no data storage
+- Language: Java 
+- Libraries: Swing for the GUI, java.net.URL to reach API url, java.util.Scanner to read JSON (No external libraries)
+- External tools: Open-Meteo weather API (no API key needed)
+- No data storage
+
+## Demo
+
+
+
+## Notes
+- One commit on the `feels-like-temperature` branch has a message that doesn't match its contents (a README-style message is on the `Main.java` commit). The code and README content in the repo are correct. I accidentally switched order of commits between Main.java and README.
+- One push was made from my other GitHub account (`ckamjith-afk`) because I forgot to switch my git credentials on a new laptop before committing. All the work in this repo is mine.
