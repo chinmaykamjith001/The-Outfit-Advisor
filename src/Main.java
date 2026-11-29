@@ -3,7 +3,15 @@ import java.util.Scanner;
 import javax.swing.*;
 
 public class Main {
-    public static void main(String[] args) {
+
+    // thresholds live here so they are easy to change in one place
+    // these are arbitrary cutoffs I chose and can be changed in future
+    static final int RAIN_THRESHOLD = 50;   // rain chance (%) at or above this counts as likely
+    static final int SWING_THRESHOLD = 15;  // gap (°F) between coldest and warmest hour where one outfit won't fit the whole time
+    static final int JACKET_CUTOFF = 50;    // below this feels-like temp we say jacket (arbitrary, personally chosen)
+    static final int HOODIE_CUTOFF = 70;    // up to this we say hoodie, above it t-shirt and shorts (also personally chosen)
+
+    public static void main(String[] args) {    
         // use a window with text fields and button so user can just type in their timings and submit 
         JFrame frame = new JFrame("Outfit Advisor");
         JPanel panel = new JPanel();
@@ -28,7 +36,7 @@ public class Main {
         panel.add(lonField);
         panel.add(submit);
 
-        //runs when the submit button is clicked to get weather info for the day frmo open meteo
+        //takes current input in text fields to validate so we can then do computations on them 
         submit.addActionListener(e -> {
             int start;
             int end;
@@ -39,12 +47,10 @@ public class Main {
                 JOptionPane.showMessageDialog(frame, "Please enter whole numbers for both hours.");
                 return;
             }
-
             if (start < 0 || start > 23 || end < 0 || end > 23) {
                 JOptionPane.showMessageDialog(frame, "Hours must be between 0 and 23.");
                 return;
             }
-
             if (start > end) {
                 JOptionPane.showMessageDialog(frame, "Start hour must be before end hour.");
                 return;
@@ -52,7 +58,6 @@ public class Main {
 
             double latitude;
             double longitude;
-
             // same try catch idea as the hours so bad text gives a message instead of crashing
             try {
                 latitude = Double.parseDouble(latField.getText().trim());
@@ -72,11 +77,12 @@ public class Main {
                 JOptionPane.showMessageDialog(frame, "Longitude must be between -180 and 180.");
                 return;
             }
+
             // try catch is used because the API call could fail (no wifi) and we don't want a crash
             try {
-                JOptionPane.showMessageDialog(frame, getWeather(start, end, latitude, longitude));
+                JOptionPane.showMessageDialog(frame, getAdvice(start, end, latitude, longitude));
             } catch (Exception ex) {
-                JOptionPane.showMessageDialog(frame, "Couldn't get the weather.");
+                JOptionPane.showMessageDialog(frame, "Couldn't get the weather. Check your internet connection and try again");
             }
         });
 
@@ -86,25 +92,15 @@ public class Main {
         frame.setVisible(true);
     }
     
-    // Gets weather info based on user input and user selected location
-    static String getWeather(int start, int end, double latitude, double longitude) throws Exception {
-        // Getting Feels-like temp frmo open meteo as it accounts for wind and humidity, matching what it actually feels like
-        //timezone=auto now provides times at user-selected location
-        String link = "https://api.open-meteo.com/v1/forecast?latitude=" + latitude + "&longitude=" + longitude + "&hourly=apparent_temperature,precipitation_probability&temperature_unit=fahrenheit&forecast_days=1&timezone=auto";
+    // Gets the outfit advice for the user's hours at the chosen location
+    static String getAdvice(int start, int end, double latitude, double longitude) throws Exception {
         
-        //Goes to api link and pulls JSON using a scanner so we don't need an external library
-        URL url = new URL(link);
-        Scanner scan = new Scanner(url.openStream());
-        String json = "";
-        while (scan.hasNextLine()) {
-            json += scan.nextLine();
-        }
-        scan.close();
+        String json = fetchForecastJson(latitude, longitude);
 
-        //We get two arrays, one with temp and one with precipitation prob. for whole day
+        //We get two arrays, one with temp and one with precipitation chance for whole day
         // each array has 24 values so temps[9] would be Feels-Like temperature at 9am
-        String[] temps = getApparentTemps(json);
-        String[] rain = getPrecipitation(json);
+        String[] temps = getHourlyValues(json, "temperature");
+        String[] precipitation = getHourlyValues(json, "precipitation");
 
         // start lowTemp at max, highTemp at min, and maxRain at min so the first hour will replace them 
         double lowTemp = Integer.MAX_VALUE;
@@ -114,7 +110,7 @@ public class Main {
         //Use the coldest temp so the outfit is warm enough for the whole time, and the highest rain chance so one rainy hour is enough for an alert
         for (int i = start; i <= end; i++) {
             double temp = Double.parseDouble(temps[i]);
-            int chance = Integer.parseInt(rain[i]);
+            int chance = Integer.parseInt(precipitation[i]);
             if (temp < lowTemp) {
                 lowTemp = temp;
             }
@@ -126,54 +122,73 @@ public class Main {
             }
         }
 
-        //currently 50% is threshold for rain being likely; can be changed in future
+        return (buildAdvice(maxRain, lowTemp, highTemp));
+    }
+
+    //returns open meteo's forecast JSON for one location so we can use that to parse the weather info
+    static String fetchForecastJson(double latitude, double longitude) throws Exception {
+        // Getting Feels-like temp frmo open meteo as it accounts for wind and humidity, matching what it actually feels like
+        //timezone=auto keeps the hour positions in the chosen location's local time, so hour 9 means 9am there
+        String link = "https://api.open-meteo.com/v1/forecast?latitude=" + latitude + "&longitude=" + longitude + "&hourly=apparent_temperature,precipitation_probability&temperature_unit=fahrenheit&forecast_days=1&timezone=auto";
+        
+        //Goes to api link and pulls JSON using a scanner so we don't need an external library
+        URL url = new URL(link);
+        Scanner scan = new Scanner(url.openStream());
+        String json = "";
+        while (scan.hasNextLine()) {
+            json += scan.nextLine();
+        }
+        scan.close();
+        return json;
+    }
+
+    static String buildAdvice(int maxRain, double lowTemp, double highTemp) {
+
+        // rain at or above RAIN_THRESHOLD counts as likely; can be changed in future
         String alert = "";
-        if (maxRain >= 50) {
+        if (maxRain >= RAIN_THRESHOLD) {
             alert = "ALERT: Precipitation likely (" + maxRain + "%)\n";
         } else {
             alert = "No precipitation expected\n";
         }
 
-        // big gap between the coldest and hottest hour means one outfit won't fit the whole time so we tell them to bring a layer, I put 15 as my cutoff
-        if (highTemp - lowTemp >= 15) {
+        // big gap between the coldest and hottest hour means one outfit won't fit the whole time so we tell them to bring a layer, I put 15 (SWING_THRESHOLD) as my cutoff
+        if (highTemp - lowTemp >= SWING_THRESHOLD) {
             alert += "ALERT: Big Feels-Like temperature swing (" + lowTemp + "°F to " + highTemp + "°F), bring an extra layer\n";
         }
 
         // based on lowest temp of the user-selected band, so the user isn't cold even at the coldest hour
-        // 50 and 70 are arbitrary personally chosen cutoffs; also can be changed easily in future
         String outfit = "";
-        if (lowTemp < 50) {
+        if (lowTemp < JACKET_CUTOFF) {
             outfit = "Wear a jacket";
-        } else if (lowTemp <= 70) {
+        } else if (lowTemp <= HOODIE_CUTOFF) {
             outfit = "Wear a hoodie";
         } else {
             outfit = "Wear a T-shirt and shorts";
         }
 
-        if (maxRain >= 50) {
+        if (maxRain >= RAIN_THRESHOLD) {
             outfit += " and bring an umbrella";
         }
 
-        // Return final string since dialog box will only show one message
+        // return final string since dialog box will only show one message
         return alert + outfit + " (Feels-Like low of " + lowTemp + "°F)";
     }
 
-    // parses open meteo's JSON to get array of temperature so we can ignore all other info in JSON
-    // The '[' at the end of the key makes sure we get the hourly list and not the units section (same for prec. prob. as well)
-    //gets feels-like temperature array
-    static String[] getApparentTemps(String json) {
-        String key = "\"apparent_temperature\":[";
+    // the choice string lets us use the right key for temp and precipitation
+    // The '[' at the end of the key makes sure we get the hourly list (crucial info) rather than units section
+    static String[] getHourlyValues(String json, String choice){
+        String key = "";
+        // reads Feels-Like temperature
+        if(choice.equals("temperature")){
+            key +="\"apparent_temperature\":[";
+        }
+        else if(choice.equals("precipitation")){
+            key += "\"precipitation_probability\":[";
+        }
         int listStart = json.indexOf(key) + key.length();
         int listEnd = json.indexOf("]", listStart);
         String list = json.substring(listStart, listEnd);
         return list.split(",");
     }
-    // same as getApparentTemps but for precipitation prob.
-    static String[] getPrecipitation(String json) {
-        String key = "\"precipitation_probability\":[";
-        int listStart = json.indexOf(key) + key.length();
-        int listEnd = json.indexOf("]", listStart);
-        String list = json.substring(listStart, listEnd);
-        return list.split(",");
-    }    
 }
