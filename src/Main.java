@@ -13,11 +13,19 @@ public class Main {
         JLabel endLabel = new JLabel("End hour (0-23):");
         JTextField endField = new JTextField(5);
         JButton submit = new JButton("Submit");
+        JLabel latLabel = new JLabel("Latitude:");
+        JTextField latField = new JTextField("40.42", 6);
+        JLabel lonLabel = new JLabel("Longitude:");
+        JTextField lonField = new JTextField("-86.91", 6);
 
         panel.add(startLabel);
         panel.add(startField);
         panel.add(endLabel);
         panel.add(endField);
+        panel.add(latLabel);
+        panel.add(latField);
+        panel.add(lonLabel);
+        panel.add(lonField);
         panel.add(submit);
 
         //runs when the submit button is clicked to get weather info for the day frmo open meteo
@@ -42,24 +50,47 @@ public class Main {
                 return;
             }
 
+            double latitude;
+            double longitude;
+
+            // same try catch idea as the hours so bad text gives a message instead of crashing
+            try {
+                latitude = Double.parseDouble(latField.getText().trim());
+                longitude = Double.parseDouble(lonField.getText().trim());
+            } catch (NumberFormatException ex) {
+                JOptionPane.showMessageDialog(frame, "Please enter numbers for latitude and longitude.");
+                return;
+            }
+
+            // earth only has latitudes from -90 to 90 and longitudes from -180 to 180, anything else would give the API a place that doesn't exist
+            //parseDouble accepts the text "NaN" and every comparison with NaN is false, so it would slip past the range check
+            if (Double.isNaN(latitude) || latitude < -90 || latitude > 90) {
+                JOptionPane.showMessageDialog(frame, "Latitude must be between -90 and 90.");
+                return;
+            }
+            if (Double.isNaN(longitude) || longitude < -180 || longitude > 180) {
+                JOptionPane.showMessageDialog(frame, "Longitude must be between -180 and 180.");
+                return;
+            }
             // try catch is used because the API call could fail (no wifi) and we don't want a crash
             try {
-                JOptionPane.showMessageDialog(frame, getWeather(start, end));
+                JOptionPane.showMessageDialog(frame, getWeather(start, end, latitude, longitude));
             } catch (Exception ex) {
                 JOptionPane.showMessageDialog(frame, "Couldn't get the weather.");
             }
         });
 
         frame.add(panel);
-        frame.setSize(300, 150);
+        frame.setSize(350, 200);
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         frame.setVisible(true);
     }
     
-    // Gets weather info based on user input (Currently hardcoded for West Lafayette)
-    static String getWeather(int start, int end) throws Exception {
+    // Gets weather info based on user input and user selected location
+    static String getWeather(int start, int end, double latitude, double longitude) throws Exception {
         // Getting Feels-like temp frmo open meteo as it accounts for wind and humidity, matching what it actually feels like
-        String link = "https://api.open-meteo.com/v1/forecast?latitude=40.42&longitude=-86.91&hourly=apparent_temperature,precipitation_probability&temperature_unit=fahrenheit&forecast_days=1&timezone=auto";
+        //timezone=auto now provides times at user-selected location
+        String link = "https://api.open-meteo.com/v1/forecast?latitude=" + latitude + "&longitude=" + longitude + "&hourly=apparent_temperature,precipitation_probability&temperature_unit=fahrenheit&forecast_days=1&timezone=auto";
         
         //Goes to api link and pulls JSON using a scanner so we don't need an external library
         URL url = new URL(link);

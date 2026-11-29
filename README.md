@@ -1,5 +1,7 @@
 # Weather Outfit Advisor
 
+> **Grading note:** the MVP version of this project is tagged `mvp` (use that tag to see the code as it was when the MVP was done).
+
 ## Project Goal
 I often forget to check the weather before picking clothes, and sometimes it rains later in the day. This program takes the times I'll be outside and today's weather, alerts me if bad weather hits during that window, and recommends an outfit (e.g. "Wear a jacket today" or "T-shirt and shorts").
 
@@ -33,16 +35,16 @@ javac src/Main.java
 java -cp src Main
 ```
 
-4. When the window opens, type a start hour and an end hour (0-23) for when you'll be outside, then click Submit.
+4. When the window opens, type a start hour and an end hour (0-23) for when you'll be outside. Then, if your location is outside of West Lafayette (which are the prefilled lat and lon values), enter your coordinates in the latitude (-90 to 90) and longitude (-180 to 180), then click Submit.
 
-**Example:** entering 15 and 15 shows a popup like this (your numbers will depend on the day's forecast):
+**Example:** entering 15 for start hour and end hour and default values for coordinates shows a popup like this (your numbers will depend on the day's forecast):
 
 ```
-No precipitation expected
-Wear a jacket (Feels-Like low of 44.7°F)
+ALERT: Precipitation likely (98%)
+Wear a jacket and bring an umbrella (Feels-Like low of 44.5°F)
 ```
 
-Temperatures are "feels-like" values, which account for wind and humidity. The app uses West Lafayette, IN as a fixed location (lat 40.42, lon -86.91) for now. User-chosen location was a Schedule (V2.0) item in my HW9 Eisenhower matrix; see the Roadmap below.
+Temperatures are "feels-like" values, which account for wind and humidity. The latitude and longitude fields default to West Lafayette, IN (lat 40.42, lon -86.91), so you can leave them as they are. To check another place, type its coordinates (for example Tokyo is 35.68 and 139.69), and the hours are read in that location's local time. 
 
 ## Roadmap
 
@@ -55,8 +57,8 @@ Temperatures are "feels-like" values, which account for wind and humidity. The a
 
 ### Beyond MVP (Schedule)
 - [x] Feels-like temperature for outfit and swing alert (Schedule feature)
-- [ ] Let the user set their location instead of a fixed one
-- [ ] Asing whether user runs hot or cold typically to influence cutoff temperatures
+- [x] Let the user set their location instead of a fixed one
+- [ ] Asking whether user runs hot or cold to adjust cutoff temperatures
 - [ ] Read their class schedule automatically instead of typing in times
 - [ ] Send a morning notification instead of having to run the program
 
