@@ -13,11 +13,19 @@ public class Main {
         JLabel endLabel = new JLabel("End hour (0-23):");
         JTextField endField = new JTextField(5);
         JButton submit = new JButton("Submit");
+        JLabel latLabel = new JLabel("Latitude:");
+        JTextField latField = new JTextField("40.42", 6);
+        JLabel lonLabel = new JLabel("Longitude:");
+        JTextField lonField = new JTextField("-86.91", 6);
 
         panel.add(startLabel);
         panel.add(startField);
         panel.add(endLabel);
         panel.add(endField);
+        panel.add(latLabel);
+        panel.add(latField);
+        panel.add(lonLabel);
+        panel.add(lonField);
         panel.add(submit);
 
         //runs when the submit button is clicked to get weather info for the day frmo open meteo
@@ -51,7 +59,7 @@ public class Main {
         });
 
         frame.add(panel);
-        frame.setSize(300, 150);
+        frame.setSize(350, 200);
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         frame.setVisible(true);
     }
