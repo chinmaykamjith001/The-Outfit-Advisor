@@ -29,16 +29,16 @@ git clone https://github.com/chinmaykamjith001/The-Outfit-Advisor
 cd The-Outfit-Advisor
 ```
 
-2. Compile (you may see a note about a deprecated API, which is harmless):
+2. Go into source folder:
 
 ```
-javac src/Main.java
+cd src
 ```
 
-3. Run:
+3. Run (you may see a note about a deprecated API, which is harmless):
 
 ```
-java -cp src Main
+java Main.java
 ```
 
 4. When the window opens, type a start hour and an end hour (0-23) for when you'll be outside. Then, if your location is outside of West Lafayette (which are the prefilled lat and lon values), enter your coordinates in the latitude (-90 to 90) and longitude (-180 to 180), then click Submit.
