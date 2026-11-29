@@ -63,6 +63,7 @@ public class Main {
             }
 
             // earth only has latitudes from -90 to 90 and longitudes from -180 to 180, anything else would give the API a place that doesn't exist
+            //parseDouble accepts the text "NaN" and every comparison with NaN is false, so it would slip past the range check
             if (Double.isNaN(latitude) || latitude < -90 || latitude > 90) {
                 JOptionPane.showMessageDialog(frame, "Latitude must be between -90 and 90.");
                 return;
@@ -70,10 +71,10 @@ public class Main {
             if (Double.isNaN(longitude) || longitude < -180 || longitude > 180) {
                 JOptionPane.showMessageDialog(frame, "Longitude must be between -180 and 180.");
                 return;
-}
+            }
             // try catch is used because the API call could fail (no wifi) and we don't want a crash
             try {
-                JOptionPane.showMessageDialog(frame, getWeather(start, end));
+                JOptionPane.showMessageDialog(frame, getWeather(start, end, latitude, longitude));
             } catch (Exception ex) {
                 JOptionPane.showMessageDialog(frame, "Couldn't get the weather.");
             }
@@ -85,10 +86,11 @@ public class Main {
         frame.setVisible(true);
     }
     
-    // Gets weather info based on user input (Currently hardcoded for West Lafayette)
-    static String getWeather(int start, int end) throws Exception {
+    // Gets weather info based on user input and user selected location
+    static String getWeather(int start, int end, double latitude, double longitude) throws Exception {
         // Getting Feels-like temp frmo open meteo as it accounts for wind and humidity, matching what it actually feels like
-        String link = "https://api.open-meteo.com/v1/forecast?latitude=40.42&longitude=-86.91&hourly=apparent_temperature,precipitation_probability&temperature_unit=fahrenheit&forecast_days=1&timezone=auto";
+        //timezone=auto now provides times at user-selected location
+        String link = "https://api.open-meteo.com/v1/forecast?latitude=" + latitude + "&longitude=" + longitude + "&hourly=apparent_temperature,precipitation_probability&temperature_unit=fahrenheit&forecast_days=1&timezone=auto";
         
         //Goes to api link and pulls JSON using a scanner so we don't need an external library
         URL url = new URL(link);
