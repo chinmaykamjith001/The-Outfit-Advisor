@@ -58,7 +58,8 @@ public class Main {
     
     // Gets weather info based on user input (Currently hardcoded for West Lafayette)
     static String getWeather(int start, int end) throws Exception {
-        String link = "https://api.open-meteo.com/v1/forecast?latitude=40.42&longitude=-86.91&hourly=temperature_2m,precipitation_probability&temperature_unit=fahrenheit&forecast_days=1&timezone=auto";
+        // Getting Feels-like temp frmo open meteo as it accounts for wind and humidity, matching what it actually feels like
+        String link = "https://api.open-meteo.com/v1/forecast?latitude=40.42&longitude=-86.91&hourly=apparent_temperature,precipitation_probability&temperature_unit=fahrenheit&forecast_days=1&timezone=auto";
         
         //Goes to api link and pulls JSON using a scanner so we don't need an external library
         URL url = new URL(link);
@@ -70,11 +71,11 @@ public class Main {
         scan.close();
 
         //We get two arrays, one with temp and one with precipitation prob. for whole day
-        // each array has 24 values so temps[9] would be 9am
-        String[] temps = getTemps(json);
-        String[] rain = getRain(json);
+        // each array has 24 values so temps[9] would be Feels-Like temperature at 9am
+        String[] temps = getApparentTemps(json);
+        String[] rain = getPrecipitation(json);
 
-        // start lowTemp at max and maxRain at min so the first hour will replace them 
+        // start lowTemp at max, highTemp at min, and maxRain at min so the first hour will replace them 
         double lowTemp = Integer.MAX_VALUE;
         double highTemp = Integer.MIN_VALUE;
         int maxRain = Integer.MIN_VALUE;
@@ -104,7 +105,7 @@ public class Main {
 
         // big gap between the coldest and hottest hour means one outfit won't fit the whole time so we tell them to bring a layer, I put 15 as my cutoff
         if (highTemp - lowTemp >= 15) {
-            alert += "ALERT: Big temperature swing (" + lowTemp + "°F to " + highTemp + "°F), bring an extra layer\n";
+            alert += "ALERT: Big Feels-Like temperature swing (" + lowTemp + "°F to " + highTemp + "°F), bring an extra layer\n";
         }
 
         // based on lowest temp of the user-selected band, so the user isn't cold even at the coldest hour
@@ -123,20 +124,21 @@ public class Main {
         }
 
         // Return final string since dialog box will only show one message
-        return alert + outfit + " (low of " + lowTemp + "°F)";
+        return alert + outfit + " (Feels-Like low of " + lowTemp + "°F)";
     }
 
     // parses open meteo's JSON to get array of temperature so we can ignore all other info in JSON
     // The '[' at the end of the key makes sure we get the hourly list and not the units section (same for prec. prob. as well)
-    static String[] getTemps(String json) {
-        String key = "\"temperature_2m\":[";
+    //gets feels-like temperature array
+    static String[] getApparentTemps(String json) {
+        String key = "\"apparent_temperature\":[";
         int listStart = json.indexOf(key) + key.length();
         int listEnd = json.indexOf("]", listStart);
         String list = json.substring(listStart, listEnd);
         return list.split(",");
     }
-    // same as getTemps but for precipitation prob.
-    static String[] getRain(String json) {
+    // same as getApparentTemps but for precipitation prob.
+    static String[] getPrecipitation(String json) {
         String key = "\"precipitation_probability\":[";
         int listStart = json.indexOf(key) + key.length();
         int listEnd = json.indexOf("]", listStart);

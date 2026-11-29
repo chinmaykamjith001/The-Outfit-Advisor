@@ -35,21 +35,32 @@ java -cp src Main
 
 4. When the window opens, type a start hour and an end hour (0-23) for when you'll be outside, then click Submit.
 
-**Example:** entering 9 and 13 shows a popup like this (your numbers will depend on the day's forecast):
+**Example:** entering 15 and 15 shows a popup like this (your numbers will depend on the day's forecast):
 
 ```
 No precipitation expected
-Wear a jacket (low of 38.7°F)
+Wear a jacket (Feels-Like low of 44.7°F)
 ```
 
-The MVP uses West Lafayette, IN as a fixed location (lat 40.42, lon -86.91). Per my HW9 Eisenhower matrix, user-chosen location is a Schedule (V2.0) item; see Future Plans below.
+Temperatures are "feels-like" values, which account for wind and humidity. The app uses West Lafayette, IN as a fixed location (lat 40.42, lon -86.91) for now. User-chosen location was a Schedule (V2.0) item in my HW9 Eisenhower matrix; see the Roadmap below.
 
-## Future Plans
-- Read the class schedule automatically instead of typing in times
-- Let the user set their location instead of a fixed one
-- Personalize outfits (e.g. user runs hot/cold, list of clothes they own)
-- Send a morning notification instead of having to run the program
+## Roadmap
+
+### MVP
+- [x] User enters start and end hour in a Swing window
+- [x] Pull hourly weather from the Open-Meteo API
+- [x] Alert for likely precipitation and big temperature swings
+- [x] Recommend an outfit from simple temperature rules
+- [x] Input validation for bad or out-of-range hours
+
+### Beyond MVP (Schedule)
+- [x] Feels-like temperature for outfit and swing alert (Schedule feature)
+- [ ] Let the user set their location instead of a fixed one
+- [ ] Asing whether user runs hot or cold typically to influence cutoff temperatures
+- [ ] Read their class schedule automatically instead of typing in times
+- [ ] Send a morning notification instead of having to run the program
 
 ## Tech Stack
-- Java
-- Weather API
+- Java (Swing for the GUI)
+- Open-Meteo weather API (no API key needed)
+- No external libraries and no data storage
