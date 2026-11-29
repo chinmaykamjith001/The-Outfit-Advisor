@@ -82,7 +82,7 @@ public class Main {
             }
             // try catch is used because the API call could fail (no wifi) and we don't want a crash
             try {
-                JOptionPane.showMessageDialog(frame, getWeather(start, end, latitude, longitude));
+                JOptionPane.showMessageDialog(frame, getAdvice(start, end, latitude, longitude));
             } catch (Exception ex) {
                 JOptionPane.showMessageDialog(frame, "Couldn't get the weather. Check your internet connection and try again");
             }
@@ -95,13 +95,13 @@ public class Main {
     }
     
     // Gets weather info based on user input and user selected location
-    static String getWeather(int start, int end, double latitude, double longitude) throws Exception {
+    static String getAdvice(int start, int end, double latitude, double longitude) throws Exception {
         String json = fetchForecastJson(latitude, longitude);
 
         //We get two arrays, one with temp and one with precipitation prob. for whole day
         // each array has 24 values so temps[9] would be Feels-Like temperature at 9am
-        String[] temps = getWeatherInfo(json, "temperature");
-        String[] rain = getWeatherInfo(json, "precipitation");
+        String[] temps = getHourlyValues(json, "temperature");
+        String[] precipitation = getHourlyValues(json, "precipitation");
 
         // start lowTemp at max, highTemp at min, and maxRain at min so the first hour will replace them 
         double lowTemp = Integer.MAX_VALUE;
@@ -111,7 +111,7 @@ public class Main {
         //Use the coldest temp so the outfit is warm enough for the whole time, and the highest rain chance so one rainy hour is enough for an alert
         for (int i = start; i <= end; i++) {
             double temp = Double.parseDouble(temps[i]);
-            int chance = Integer.parseInt(rain[i]);
+            int chance = Integer.parseInt(precipitation[i]);
             if (temp < lowTemp) {
                 lowTemp = temp;
             }
@@ -123,6 +123,27 @@ public class Main {
             }
         }
 
+        return buildAdvice(maxRain, lowTemp, highTemp);
+    }
+
+    // Gets the forecast JSON for one location from open meteo
+    static String fetchForecastJson(double latitude, double longitude) throws Exception {
+        // Getting Feels-like temp frmo open meteo as it accounts for wind and humidity, matching what it actually feels like
+        //timezone=auto now provides times at user-selected location
+        String link = "https://api.open-meteo.com/v1/forecast?latitude=" + latitude + "&longitude=" + longitude + "&hourly=apparent_temperature,precipitation_probability&temperature_unit=fahrenheit&forecast_days=1&timezone=auto";
+        
+        //Goes to api link and pulls JSON using a scanner so we don't need an external library
+        URL url = new URL(link);
+        Scanner scan = new Scanner(url.openStream());
+        String json = "";
+        while (scan.hasNextLine()) {
+            json += scan.nextLine();
+        }
+        scan.close();
+        return json;
+    }
+
+    static String buildAdvice(int maxRain, double lowTemp, double highTemp) {
         //currently 50% is threshold for rain being likely; can be changed in future
         String alert = "";
         if (maxRain >= RAIN_THRESHOLD) {
@@ -154,27 +175,10 @@ public class Main {
         return alert + outfit + " (Feels-Like low of " + lowTemp + "°F)";
     }
 
-    // Gets the forecast JSON for one location from open meteo
-    static String fetchForecastJson(double latitude, double longitude) throws Exception {
-        // Getting Feels-like temp frmo open meteo as it accounts for wind and humidity, matching what it actually feels like
-        //timezone=auto now provides times at user-selected location
-        String link = "https://api.open-meteo.com/v1/forecast?latitude=" + latitude + "&longitude=" + longitude + "&hourly=apparent_temperature,precipitation_probability&temperature_unit=fahrenheit&forecast_days=1&timezone=auto";
-        
-        //Goes to api link and pulls JSON using a scanner so we don't need an external library
-        URL url = new URL(link);
-        Scanner scan = new Scanner(url.openStream());
-        String json = "";
-        while (scan.hasNextLine()) {
-            json += scan.nextLine();
-        }
-        scan.close();
-        return json;
-    }
-
     // the choice string let's us use the right key for temp and precipitation
     //parses open meteo's JSON to get array of temperature so we can ignore all other info in JSON
     // The '[' at the end of the key makes sure we get the hourly list and not the units section (same for prec. prob. as well)
-    static String[] getWeatherInfo(String json, String choice){
+    static String[] getHourlyValues(String json, String choice){
         String key = "";
         if(choice.equals("temperature")){
             key +="\"apparent_temperature\":[";
